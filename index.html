@@ -194,10 +194,9 @@
     if (!ios || standalone || load("ocena.installHidden")) return;
     const share = '<svg viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/></svg>';
     const inApp = /FBAN|FBAV|Instagram|Messenger|WhatsApp|Line\//.test(ua);
-    const otherBrowser = /CriOS|FxiOS|EdgiOS/.test(ua);
     $("installText").innerHTML = inApp
       ? "Żeby zainstalować: otwórz ten link w <b>Safari</b> (menu ⋯ → „Otwórz w przeglądarce”)."
-      : `<b>Zainstaluj jako aplikację:</b> stuknij ${share} <b>Udostępnij</b>${otherBrowser ? "" : " na dole ekranu"}, przewiń i wybierz <b>„Do ekranu początkowego”</b>, potem <b>Dodaj</b>.`;
+      : `<b>Zainstaluj jako aplikację:</b> stuknij ${share} <b>Udostępnij</b> (albo <b>⋯</b> → <b>Udostępnij</b>), przewiń i wybierz <b>„Do ekranu początkowego”</b>, potem <b>Dodaj</b>.`;
     $("install").classList.add("show");
     $("installClose").addEventListener("click", () => { $("install").classList.remove("show"); store("ocena.installHidden", "1"); });
   })();
