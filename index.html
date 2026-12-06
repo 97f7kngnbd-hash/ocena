@@ -56,6 +56,8 @@
   .result { text-align: center; padding: 22px 18px 18px; }
   .grade { font-size: 112px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); transition: color .15s; }
   .gname { font-size: 20px; font-weight: 600; margin-top: 4px; min-height: 28px; }
+  .pct { font-size: 44px; line-height: 1.1; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 10px; min-height: 48px; }
+  .pct small { font-size: 15px; font-weight: 500; color: var(--muted); margin-left: 6px; }
   .detail { color: var(--muted); font-size: 15px; margin-top: 6px; min-height: 21px; font-variant-numeric: tabular-nums; }
   .warn { color: var(--g1); }
   table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -100,6 +102,7 @@
   <section class="card result" aria-live="polite">
     <div class="grade" id="grade">–</div>
     <div class="gname" id="gname"></div>
+    <div class="pct" id="pctBig"></div>
     <div class="detail" id="detail">Wpisz liczbę punktów</div>
   </section>
 
@@ -149,8 +152,9 @@
       return `<tr data-g="${r.g}"><td style="color:var(--g${r.g})">${r.g}</td><td>${pct}</td><td>${from}</td></tr>`;
     }).join("");
 
-    const gradeEl = $("grade"), nameEl = $("gname"), detEl = $("detail");
+    const gradeEl = $("grade"), nameEl = $("gname"), detEl = $("detail"), pctEl = $("pctBig");
     detEl.classList.remove("warn");
+    pctEl.textContent = "";
 
     if (!maxOk) {
       gradeEl.textContent = "–"; gradeEl.style.color = ""; nameEl.textContent = "";
@@ -169,7 +173,9 @@
     gradeEl.style.color = `var(--g${r.g})`;
     nameEl.textContent = r.name;
     const pct = pts / max * 100;
-    let txt = `${fmt(pts)} / ${fmt(max)} pkt · ${fmt(pct)}%`;
+    const pctTxt = (Math.round(pct * 10) / 10).toLocaleString("pl-PL", { maximumFractionDigits: 1 });
+    pctEl.innerHTML = `${pctTxt}%<small>z maksimum</small>`;
+    let txt = `${fmt(pts)} / ${fmt(max)} pkt`;
     const next = RULES[RULES.indexOf(r) - 1];
     if (next) txt += ` · do ${next.g}: brakuje ${fmt(threshold(max, next.pct) - pts)} pkt`;
     detEl.textContent = txt;
