@@ -59,7 +59,16 @@
   .pct { font-size: 44px; line-height: 1.1; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 10px; min-height: 48px; }
   .pct small { font-size: 15px; font-weight: 500; color: var(--muted); margin-left: 6px; }
   .detail { color: var(--muted); font-size: 15px; margin-top: 6px; min-height: 21px; font-variant-numeric: tabular-nums; }
+  .detail.top { margin: 0 0 10px; font-size: 16px; }
   .warn { color: var(--g1); }
+  .help { margin-bottom: 14px; }
+  .help summary { cursor: pointer; font-weight: 600; font-size: 16px; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+  .help summary::-webkit-details-marker { display: none; }
+  .help summary::after { content: "+"; font-size: 22px; color: var(--muted); font-weight: 400; }
+  .help[open] summary::after { content: "−"; }
+  .help ol, .help ul { margin: 12px 0 0; padding-left: 22px; font-size: 15px; line-height: 1.5; }
+  .help li { margin-bottom: 6px; }
+  .help p { font-size: 14px; color: var(--muted); margin: 10px 0 0; }
   table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
   th { text-align: left; font-size: 13px; color: var(--muted); font-weight: 500; padding: 0 8px 8px; }
   td { padding: 9px 8px; border-top: 1px solid var(--line); }
@@ -151,10 +160,10 @@
   </section>
 
   <section class="card result" aria-live="polite">
+    <div class="detail top" id="detail">Wpisz liczbę punktów</div>
     <div class="grade" id="grade">–</div>
     <div class="gname" id="gname"></div>
     <div class="pct" id="pctBig"></div>
-    <div class="detail" id="detail">Wpisz liczbę punktów</div>
   </section>
 
   <section class="card" id="listCard">
@@ -189,6 +198,23 @@
       <tbody id="rows"></tbody>
     </table>
   </section>
+
+  <details class="card help">
+    <summary>Jak używać</summary>
+    <ol>
+      <li>Ustaw <b>Max punktów</b> (zapamiętuje się).</li>
+      <li>Wpisz <b>punkty ucznia</b> – ocena i procent pojawiają się od razu. Nad oceną widać, ile brakuje do wyższej.</li>
+      <li>Żeby zebrać wyniki klasy: wpisz imię (nieobowiązkowo) i stuknij <b>+ Do listy</b>. Pole punktów wyczyści się na następną pracę.</li>
+      <li>Pod listą: średnia ocen, średni wynik i ile jest każdej oceny.</li>
+    </ol>
+    <ul>
+      <li><b>Kopiuj tabelę</b> – do wklejenia w Excelu/Numbers.</li>
+      <li><b>Kopiuj oceny</b> – same oceny, jedna pod drugą (do dziennika).</li>
+      <li><b>Zapisz plik</b> – plik CSV (Excel); na iPhonie: Zapisz w Plikach lub wyślij.</li>
+      <li><b>×</b> usuwa jeden wynik, <b>Wyczyść listę</b> – wszystkie (oba z „Cofnij”).</li>
+    </ul>
+    <p>Lista zostaje tylko w tym telefonie, także po zamknięciu aplikacji. Ważne wyniki zapisz plikiem przed wyczyszczeniem listy lub usunięciem aplikacji.</p>
+  </details>
 
   <p class="foot">Próg wliczony do wyższej oceny (np. 31,5 pkt przy max 35 = 5).</p>
 </main>
