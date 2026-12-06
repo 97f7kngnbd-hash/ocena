@@ -59,6 +59,15 @@
   .pct { font-size: 44px; line-height: 1.1; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 10px; min-height: 48px; }
   .pct small { font-size: 15px; font-weight: 500; color: var(--muted); margin-left: 6px; }
   .detail { color: var(--muted); font-size: 15px; margin-top: 6px; min-height: 21px; font-variant-numeric: tabular-nums; }
+  .ptswrap { position: relative; }
+  .ptswrap.hasmic input { padding-right: 52px; }
+  .mic {
+    position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 42px; height: 42px; border-radius: 21px;
+    border: 0; background: transparent; color: var(--accent); cursor: pointer; display: grid; place-items: center; -webkit-tap-highlight-color: transparent;
+  }
+  .mic svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .mic.on { background: var(--g1); color: #fff; animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--g1) 25%, transparent); } }
   .detail.top { margin: 0 0 10px; font-size: 16px; }
   .warn { color: var(--g1); }
   .help { margin-bottom: 14px; }
@@ -146,7 +155,12 @@
     <div class="inputs">
       <div>
         <label for="pts">Punkty ucznia</label>
-        <input id="pts" type="text" inputmode="decimal" autocomplete="off" placeholder="0" autofocus>
+        <div class="ptswrap">
+          <input id="pts" type="text" inputmode="decimal" autocomplete="off" placeholder="0" autofocus>
+          <button type="button" class="mic" id="mic" hidden aria-label="Podyktuj punkty">
+            <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+          </button>
+        </div>
       </div>
       <div>
         <label for="max">Max punktów</label>
@@ -204,6 +218,7 @@
     <ol>
       <li>Ustaw <b>Max punktów</b> (zapamiętuje się).</li>
       <li>Wpisz <b>punkty ucznia</b> – ocena i procent pojawiają się od razu. Nad oceną widać, ile brakuje do wyższej.</li>
+      <li>Albo stuknij <b>mikrofon</b> w polu punktów i powiedz np. „27 i pół” lub „Ala dwadzieścia siedem” – wpisze punkty (i imię).</li>
       <li>Żeby zebrać wyniki klasy: wpisz imię (nieobowiązkowo) i stuknij <b>+ Do listy</b>. Pole punktów wyczyści się na następną pracę.</li>
       <li>Pod listą: średnia ocen, średni wynik i ile jest każdej oceny.</li>
     </ol>
@@ -411,6 +426,87 @@
     toast("Lista wyczyszczona", () => { list = old; saveList(); renderList(); });
   });
   renderList();
+
+  // ---------- Dyktowanie punktów ----------
+  // Zamienia np. „Ala dwadzieścia siedem i pół”, „27,5”, „trzydzieści przecinek pięć” na { name, pts }.
+  const norm = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ł/g, "l");
+  const WORDS = {
+    zero: 0, jeden: 1, jedna: 1, jedno: 1, dwa: 2, dwie: 2, trzy: 3, cztery: 4, piec: 5, szesc: 6, siedem: 7, osiem: 8, dziewiec: 9,
+    dziesiec: 10, jedenascie: 11, dwanascie: 12, trzynascie: 13, czternascie: 14, pietnascie: 15, szesnascie: 16,
+    siedemnascie: 17, osiemnascie: 18, dziewietnascie: 19,
+    dwadziescia: 20, trzydziesci: 30, czterdziesci: 40, piecdziesiat: 50, szescdziesiat: 60, siedemdziesiat: 70,
+    osiemdziesiat: 80, dziewiecdziesiat: 90, sto: 100, dwiescie: 200,
+  };
+  const SKIP = new Set(["i", "punkt", "punkty", "punktow", "pkt", "punkcikow", "na", "ma"]);
+  function parseSpoken(text) {
+    const raw = String(text).trim().split(/\s+/).filter(Boolean);
+    const toks = raw.map(t => norm(t).replace(/^[^\w]+|[^\w,.]+$|[.,]+$/g, ""));
+    const isNum = (t) => /^\d+([.,]\d+)?$/.test(t) || t in WORDS || t === "pol" || t === "poltora";
+    const start = toks.findIndex(isNum);
+    if (start < 0) return null;
+    let val = 0, got = false;
+    for (let i = start; i < toks.length; i++) {
+      const t = toks[i];
+      if (/^\d+([.,]\d+)?$/.test(t)) { val += parseFloat(t.replace(",", ".")); got = true; }
+      else if (t in WORDS) { val += WORDS[t]; got = true; }
+      else if (t === "pol") { val += 0.5; got = true; }
+      else if (t === "poltora") { val += 1.5; got = true; }
+      else if (t === "przecinek" || t === "koma") {
+        const n = toks[i + 1];
+        const d = n && (/^\d+$/.test(n) ? n : (n in WORDS && WORDS[n] < 10 ? String(WORDS[n]) : null));
+        if (d !== null && d !== undefined) { val += parseFloat("0." + d); i++; }
+      }
+      else if (SKIP.has(t)) continue;
+      else break;
+    }
+    if (!got) return null;
+    const name = raw.slice(0, start).filter(w => !SKIP.has(norm(w)))
+      .map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+    return { pts: Math.round(val * 100) / 100, name };
+  }
+
+  (function () {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return;
+    const btn = $("mic");
+    btn.hidden = false;
+    btn.parentElement.classList.add("hasmic");
+    let rec = null;
+    btn.addEventListener("click", () => {
+      if (rec) { rec.stop(); return; }
+      rec = new SR();
+      rec.lang = "pl-PL";
+      rec.interimResults = false;
+      rec.maxAlternatives = 5;
+      rec.continuous = false;
+      let handled = false;
+      rec.onresult = (e) => {
+        const res = e.results[e.results.length - 1];
+        const alts = Array.from(res).map(a => a.transcript);
+        const hit = alts.map(parseSpoken).find(Boolean);
+        handled = true;
+        if (!hit) { toast(`Nie rozpoznano liczby: „${alts[0] || ""}”`); return; }
+        ptsEl.value = fmt(hit.pts);
+        if (hit.name) $("who").value = hit.name;
+        render();
+        toast(`Usłyszano: „${alts[0]}”`);
+      };
+      rec.onerror = (e) => {
+        handled = true;
+        const msg = {
+          "not-allowed": "Brak zgody na mikrofon. Zezwól w Ustawieniach lub wpisz punkty z klawiatury.",
+          "service-not-allowed": "Dyktowanie niedostępne w tym trybie. Wpisz punkty z klawiatury.",
+          "no-speech": "Nic nie słychać – spróbuj jeszcze raz.",
+          "audio-capture": "Nie znaleziono mikrofonu.",
+          "network": "Dyktowanie wymaga internetu.",
+        }[e.error] || "Dyktowanie nie zadziałało – wpisz punkty z klawiatury.";
+        if (e.error !== "aborted") toast(msg);
+      };
+      rec.onend = () => { btn.classList.remove("on"); rec = null; if (!handled) toast("Nic nie usłyszano – spróbuj jeszcze raz."); };
+      try { rec.start(); btn.classList.add("on"); toast("Słucham… powiedz np. „Ala 27 i pół”"); }
+      catch (err) { rec = null; toast("Dyktowanie nie zadziałało – wpisz punkty z klawiatury."); }
+    });
+  })();
 
   const savedMax = load("ocena.max");
   if (savedMax) maxEl.value = savedMax;
