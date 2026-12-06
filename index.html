@@ -217,9 +217,7 @@
     <summary>Jak używać</summary>
     <ol>
       <li>Ustaw <b>Max punktów</b> (zapamiętuje się).</li>
-      <li>Wpisz <b>punkty ucznia</b> – ocena i procent pojawiają się od razu. Nad oceną widać, ile brakuje do wyższej.</li>
-      <li>Albo stuknij <b>mikrofon</b> w polu punktów i powiedz np. „27 i pół” lub „Ala dwadzieścia siedem” – wpisze punkty (i imię).</li>
-      <li>Żeby zebrać wyniki klasy: wpisz imię (nieobowiązkowo) i stuknij <b>+ Do listy</b>. Pole punktów wyczyści się na następną pracę.</li>
+      <li>Wpisz <b>punkty ucznia</b> – ocena i procent pojawiają się od razu. Nad oceną widać, ile brakuje do wyższej.</li>      <li>Żeby zebrać wyniki klasy: wpisz imię (nieobowiązkowo) i stuknij <b>+ Do listy</b>. Pole punktów wyczyści się na następną pracę.</li>
       <li>Pod listą: średnia ocen, średni wynik i ile jest każdej oceny.</li>
     </ol>
     <ul>
@@ -466,8 +464,9 @@
   }
 
   (function () {
+    const DICTATION_ENABLED = false; // wyłączone na prośbę – na iPhonie działało wolno; zmień na true, żeby przywrócić
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) return;
+    if (!DICTATION_ENABLED || !SR) return;
     const btn = $("mic");
     btn.hidden = false;
     btn.parentElement.classList.add("hasmic");

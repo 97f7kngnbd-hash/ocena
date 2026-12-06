@@ -1,6 +1,6 @@
 // Service worker: zapisuje aplikację w pamięci, żeby działała offline.
 // Po każdej zmianie plików podbij numer wersji.
-const CACHE = "ocena-v7";
+const CACHE = "ocena-v8";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
