@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ocena z punktów</title>
+<meta name="description" content="Wpisz punkty i od razu zobacz ocenę.">
+<meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16181c" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Ocena">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  :root {
+    --bg: #f4f1ea;
+    --card: #ffffff;
+    --text: #1d1f23;
+    --muted: #6b6f76;
+    --line: #e3ded3;
+    --accent: #2f5d8a;
+    --g6: #1f7a4d; --g5: #3a9a5b; --g4: #7a9a2e; --g3: #c08a12; --g2: #d0611d; --g1: #c0392b;
+    --hl: #fff6d6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #16181c; --card: #21242a; --text: #eceae4; --muted: #9a9ea6; --line: #33373e;
+      --accent: #7fb0e0;
+      --g6: #4cc98a; --g5: #6fd08f; --g4: #b4cf5a; --g3: #e8b84a; --g2: #f08a4c; --g1: #ef6b5e;
+      --hl: #3a3420;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 17px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+             max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  }
+  main { max-width: 460px; margin: 0 auto; }
+  h1 { font-size: 15px; font-weight: 600; color: var(--muted); letter-spacing: .02em; margin: 4px 0 14px; text-align: center; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px; margin-bottom: 14px; }
+  .inputs { display: grid; grid-template-columns: 1fr 112px; gap: 12px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; font-weight: 500; }
+  input {
+    width: 100%; font: inherit; font-size: 34px; font-weight: 600; font-variant-numeric: tabular-nums;
+    padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 12px;
+    background: var(--bg); color: var(--text); outline: none; -webkit-appearance: none; appearance: none;
+  }
+  #max { font-size: 24px; padding: 15px 12px; }
+  input:focus { border-color: var(--accent); }
+  .result { text-align: center; padding: 22px 18px 18px; }
+  .grade { font-size: 112px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); transition: color .15s; }
+  .gname { font-size: 20px; font-weight: 600; margin-top: 4px; min-height: 28px; }
+  .detail { color: var(--muted); font-size: 15px; margin-top: 6px; min-height: 21px; font-variant-numeric: tabular-nums; }
+  .warn { color: var(--g1); }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 13px; color: var(--muted); font-weight: 500; padding: 0 8px 8px; }
+  td { padding: 9px 8px; border-top: 1px solid var(--line); }
+  td:first-child { font-weight: 700; width: 56px; }
+  th:not(:first-child), td:not(:first-child) { text-align: right; }
+  tr.on td { background: var(--hl); }
+  tr.on td:first-child { border-radius: 8px 0 0 8px; }
+  tr.on td:last-child { border-radius: 0 8px 8px 0; }
+  .foot { text-align: center; color: var(--muted); font-size: 12px; margin-top: 4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Ocena z punktów</h1>
+
+  <section class="card">
+    <div class="inputs">
+      <div>
+        <label for="pts">Punkty ucznia</label>
+        <input id="pts" type="text" inputmode="decimal" autocomplete="off" placeholder="0" autofocus>
+      </div>
+      <div>
+        <label for="max">Max punktów</label>
+        <input id="max" type="text" inputmode="decimal" autocomplete="off" value="35">
+      </div>
+    </div>
+  </section>
+
+  <section class="card result" aria-live="polite">
+    <div class="grade" id="grade">–</div>
+    <div class="gname" id="gname"></div>
+    <div class="detail" id="detail">Wpisz liczbę punktów</div>
+  </section>
+
+  <section class="card">
+    <table>
+      <thead><tr><th>Ocena</th><th>% max</th><th>Punkty od</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </section>
+
+  <p class="foot">Próg wliczony do wyższej oceny (np. 31,5 pkt przy max 35 = 5).</p>
+</main>
+
+<script>
+  // Zasady z arkusza „Jaka ocena za ile punktów”: próg = max × procent.
+  const RULES = [
+    { g: 6, pct: 98, name: "celujący" },
+    { g: 5, pct: 90, name: "bardzo dobry" },
+    { g: 4, pct: 70, name: "dobry" },
+    { g: 3, pct: 50, name: "dostateczny" },
+    { g: 2, pct: 30, name: "dopuszczający" },
+    { g: 1, pct: 0,  name: "niedostateczny" },
+  ];
+  const EPS = 1e-9;
+  const $ = (id) => document.getElementById(id);
+  const ptsEl = $("pts"), maxEl = $("max");
+  const fmt = (n) => (Math.round(n * 100) / 100).toLocaleString("pl-PL", { maximumFractionDigits: 2 });
+  const parse = (s) => {
+    s = String(s).trim().replace(",", ".");
+    if (s === "" || !/^\d*\.?\d*$/.test(s) || s === ".") return NaN;
+    return parseFloat(s);
+  };
+  const threshold = (max, pct) => max * pct / 100;
+  const gradeFor = (pts, max) => RULES.find(r => pts >= threshold(max, r.pct) - EPS);
+
+  function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+
+  function render() {
+    const max = parse(maxEl.value);
+    const pts = parse(ptsEl.value);
+    const maxOk = max > 0;
+
+    $("rows").innerHTML = RULES.map(r => {
+      const from = r.pct === 0 ? "0" : (maxOk ? fmt(threshold(max, r.pct)) : "–");
+      const pct = r.pct === 0 ? "< 30%" : r.pct + "%";
+      return `<tr data-g="${r.g}"><td style="color:var(--g${r.g})">${r.g}</td><td>${pct}</td><td>${from}</td></tr>`;
+    }).join("");
+
+    const gradeEl = $("grade"), nameEl = $("gname"), detEl = $("detail");
+    detEl.classList.remove("warn");
+
+    if (!maxOk) {
+      gradeEl.textContent = "–"; gradeEl.style.color = ""; nameEl.textContent = "";
+      detEl.textContent = "Podaj maksymalną liczbę punktów"; detEl.classList.add("warn");
+      return;
+    }
+    if (isNaN(pts)) {
+      gradeEl.textContent = "–"; gradeEl.style.color = ""; nameEl.textContent = "";
+      detEl.textContent = ptsEl.value.trim() === "" ? "Wpisz liczbę punktów" : "To nie jest liczba";
+      if (ptsEl.value.trim() !== "") detEl.classList.add("warn");
+      return;
+    }
+
+    const r = gradeFor(pts, max);
+    gradeEl.textContent = r.g;
+    gradeEl.style.color = `var(--g${r.g})`;
+    nameEl.textContent = r.name;
+    const pct = pts / max * 100;
+    let txt = `${fmt(pts)} / ${fmt(max)} pkt · ${fmt(pct)}%`;
+    const next = RULES[RULES.indexOf(r) - 1];
+    if (next) txt += ` · do ${next.g}: brakuje ${fmt(threshold(max, next.pct) - pts)} pkt`;
+    detEl.textContent = txt;
+    if (pts > max + EPS) { detEl.textContent = `Uwaga: więcej punktów niż max (${fmt(max)})`; detEl.classList.add("warn"); }
+
+    const row = document.querySelector(`tr[data-g="${r.g}"]`);
+    if (row) row.classList.add("on");
+  }
+
+  const savedMax = load("ocena.max");
+  if (savedMax) maxEl.value = savedMax;
+  ptsEl.addEventListener("input", render);
+  maxEl.addEventListener("input", () => { store("ocena.max", maxEl.value); render(); });
+  [ptsEl, maxEl].forEach(el => el.addEventListener("focus", () => el.select()));
+  render();
+
+  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+</script>
+</body>
+</html>

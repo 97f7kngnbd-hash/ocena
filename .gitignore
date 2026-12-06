@@ -1,0 +1,4 @@
+*.xls
+*.xlsx
+.claude/
+.DS_Store
