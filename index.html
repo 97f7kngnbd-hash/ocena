@@ -115,12 +115,6 @@
   .empty { color: var(--muted); font-size: 15px; text-align: center; padding: 10px 0 4px; }
   #list td { padding: 8px 6px; }
   #list td.nr { font-weight: 700; width: 40px; text-align: left; }
-  #list tr.absent td { color: var(--muted); font-style: italic; }
-  #list tr.absent td.nr { font-style: normal; }
-  #list td.absentTxt { text-align: right; }
-  .classrow { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin: -4px 0 10px; }
-  .classrow label { margin: 0; }
-  #classSize { width: 70px; font-size: 16px; font-weight: 600; padding: 6px 10px; text-align: center; }
   #list td.g { font-weight: 700; width: 44px; }
   #list td.del { width: 34px; padding: 4px 0; }
   #list td.del button { width: 30px; height: 30px; border: 0; border-radius: 15px; background: transparent; color: var(--muted); font-size: 18px; cursor: pointer; }
@@ -190,10 +184,6 @@
       <h2>Lista wyników</h2>
       <input id="title" type="text" autocomplete="off" placeholder="np. Sprawdzian 7b" aria-label="Nazwa listy">
     </div>
-    <div class="classrow">
-      <label for="classSize">Uczniów w klasie</label>
-      <input id="classSize" type="text" inputmode="numeric" autocomplete="off" placeholder="–">
-    </div>
     <div class="empty" id="empty">Wpisz punkty i numer z dziennika, potem „+ Do listy”.<br>Lista układa się wg numerów i zostaje w telefonie.</div>
     <div id="listBody" hidden>
       <table id="list">
@@ -227,12 +217,12 @@
     <ol>
       <li>Ustaw <b>Max punktów</b> (zapamiętuje się).</li>
       <li>Wpisz <b>punkty ucznia</b> – ocena i procent pojawiają się od razu. Nad oceną widać, ile brakuje do wyższej.</li>      <li>Żeby zebrać wyniki klasy: wpisz <b>numer z dziennika</b> i stuknij <b>+ Do listy</b> (na Macu wystarczy Enter). Pola wyczyszczą się na następną pracę.</li>
-      <li>Lista sama układa się wg numerów. Brakujące numery pokazują się jako <b>„nie pisał”</b>. Wpisz <b>Uczniów w klasie</b>, żeby widzieć też ostatnie numery, które nie pisały.</li>
+      <li>Lista sama układa się rosnąco wg numerów – w kolejności do wpisania w dzienniku. Ten sam numer drugi raz = pytanie o zastąpienie wyniku.</li>
       <li>Pod listą: średnia ocen, średni wynik i ile jest każdej oceny.</li>
     </ol>
     <ul>
       <li><b>Kopiuj tabelę</b> – do wklejenia w Excelu/Numbers.</li>
-      <li><b>Kopiuj oceny</b> – same oceny wg numerów, jedna pod drugą (puste miejsce = nie pisał).</li>
+      <li><b>Kopiuj oceny</b> – same oceny wg numerów, jedna pod drugą.</li>
       <li><b>Zapisz plik</b> – plik CSV (Excel); na iPhonie: Zapisz w Plikach lub wyślij.</li>
       <li><b>×</b> usuwa jeden wynik, <b>Wyczyść listę</b> – wszystkie (oba z „Cofnij”).</li>
     </ul>
@@ -319,17 +309,11 @@
   try { const s = JSON.parse(load(LIST_KEY)); if (s && Array.isArray(s.items)) list = s; } catch (e) {}
   // Starsze wpisy miały imię zamiast numeru – liczbowe imię zamieniamy na numer.
   list.items.forEach(it => { if (!("nr" in it)) it.nr = /^\d+$/.test(String(it.name || "").trim()) ? +it.name : null; });
-  const ABSENT = "nie pisał";
   const parseNr = (s) => { s = String(s).trim(); return /^\d{1,3}$/.test(s) && +s > 0 ? +s : null; };
-  // Wiersze do pokazania: numery 1..N rosnąco (brakujące = „nie pisał”), na końcu wpisy bez numeru.
+  // Wiersze do pokazania: rosnąco wg numeru z dziennika, na końcu (stare) wpisy bez numeru.
   function displayRows() {
-    const byNr = new Map(), noNr = [];
-    list.items.forEach((it, idx) => it.nr ? byNr.set(it.nr, idx) : noNr.push(idx));
-    const top = Math.max(parseNr(list.classSize || "") || 0, ...byNr.keys(), 0);
-    const rows = [];
-    for (let n = 1; n <= top; n++) rows.push(byNr.has(n) ? { nr: n, idx: byNr.get(n) } : { nr: n, idx: -1 });
-    noNr.forEach(idx => rows.push({ nr: null, idx }));
-    return rows;
+    return list.items.map((it, idx) => ({ nr: it.nr || null, idx }))
+      .sort((a, b) => (a.nr ?? Infinity) - (b.nr ?? Infinity) || a.idx - b.idx);
   }
   const saveList = () => store(LIST_KEY, JSON.stringify(list));
   const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -343,20 +327,16 @@
     $("empty").hidden = items.length > 0;
     $("listBody").hidden = items.length === 0;
     if ($("title") !== document.activeElement) $("title").value = list.title || "";
-    if ($("classSize") !== document.activeElement) $("classSize").value = list.classSize || "";
     if (!items.length) return;
 
     const rows = displayRows();
     $("listRows").innerHTML = rows.map(r => {
-      if (r.idx < 0) return `<tr class="absent"><td class="nr">${r.nr}</td><td class="absentTxt" colspan="3">${ABSENT}</td><td></td></tr>`;
       const it = items[r.idx], g = itemGrade(it);
       return `<tr class="${r.idx === freshIndex ? "fresh" : ""}"><td class="nr">${r.nr ?? "–"}</td>` +
         `<td>${fmt(it.pts)}</td><td>${pct1(itemPct(it))}%</td>` +
         `<td class="g" style="color:var(--g${g})">${g}</td>` +
         `<td class="del"><button type="button" data-del="${r.idx}" aria-label="Usuń wynik nr ${r.nr ?? ""}">×</button></td></tr>`;
     }).join("");
-    const absent = rows.filter(r => r.idx < 0).length;
-    $("sCountLbl").innerHTML = absent ? `prac<br>${absent} nie pisało` : "prac";
 
     const grades = items.map(itemGrade);
     const avg = grades.reduce((a, b) => a + b, 0) / grades.length;
@@ -412,7 +392,6 @@
   const num = (n, d = 2) => (Math.round(n * 10 ** d) / 10 ** d).toLocaleString("pl-PL", { maximumFractionDigits: d, useGrouping: false });
   const tableRows = () => [["Nr", "Punkty", "Max", "Procent", "Ocena"]].concat(
     displayRows().map(r => {
-      if (r.idx < 0) return [r.nr, "", "", "", ABSENT];
       const it = list.items[r.idx];
       return [r.nr ?? "", num(it.pts), num(it.max), num(itemPct(it), 1) + "%", itemGrade(it)];
     }));
@@ -458,14 +437,13 @@
   $("copyAll").addEventListener("click", () =>
     copyText(tableRows().map(r => r.join("\t")).join("\n"), "Skopiowano tabelę — wklej do Excela lub Numbers"));
   $("copyGrades").addEventListener("click", () =>
-    copyText(displayRows().map(r => r.idx < 0 ? "" : itemGrade(list.items[r.idx])).join("\n"),
-      "Skopiowano oceny wg numerów (puste = nie pisał)"));
-  $("classSize").addEventListener("input", () => { list.classSize = $("classSize").value.trim(); saveList(); renderList(); });
+    copyText(displayRows().map(r => itemGrade(list.items[r.idx])).join("\n"),
+      `Skopiowano ${list.items.length} ocen wg numerów`));
   $("saveFile").addEventListener("click", saveFile);
   $("clear").addEventListener("click", () => {
     if (!confirm(`Usunąć całą listę (${list.items.length} wyników)?`)) return;
     const old = list;
-    list = { title: "", classSize: old.classSize || "", items: [] }; freshIndex = -1; saveList(); renderList();
+    list = { title: "", items: [] }; freshIndex = -1; saveList(); renderList();
     toast("Lista wyczyszczona", () => { list = old; saveList(); renderList(); });
   });
   renderList();
