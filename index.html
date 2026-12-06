@@ -66,12 +66,23 @@
   tr.on td { background: var(--hl); }
   tr.on td:first-child { border-radius: 8px 0 0 8px; }
   tr.on td:last-child { border-radius: 0 8px 8px 0; }
+  .install { display: none; position: relative; background: var(--accent); color: #fff; border-radius: 18px; padding: 14px 44px 14px 16px; margin-bottom: 14px; font-size: 15px; line-height: 1.45; }
+  .install.show { display: block; }
+  .install b { font-weight: 700; }
+  .install svg { width: 17px; height: 17px; vertical-align: -3px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .install button { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border: 0; border-radius: 16px; background: rgba(255,255,255,.18); color: #fff; font-size: 18px; line-height: 1; cursor: pointer; }
+  @media (prefers-color-scheme: dark) { .install { color: #10202f; } .install button { background: rgba(0,0,0,.15); color: #10202f; } }
   .foot { text-align: center; color: var(--muted); font-size: 12px; margin-top: 4px; }
 </style>
 </head>
 <body>
 <main>
   <h1>Ocena z punktów</h1>
+
+  <div class="install" id="install" role="note">
+    <span id="installText"></span>
+    <button type="button" id="installClose" aria-label="Zamknij">×</button>
+  </div>
 
   <section class="card">
     <div class="inputs">
@@ -174,6 +185,22 @@
   maxEl.addEventListener("input", () => { store("ocena.max", maxEl.value); render(); });
   [ptsEl, maxEl].forEach(el => el.addEventListener("focus", () => el.select()));
   render();
+
+  // Podpowiedź „dodaj do ekranu początkowego” — tylko na iPhonie/iPadzie, gdy otwarte w przeglądarce.
+  (function () {
+    const ua = navigator.userAgent;
+    const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const standalone = window.navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+    if (!ios || standalone || load("ocena.installHidden")) return;
+    const share = '<svg viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/></svg>';
+    const inApp = /FBAN|FBAV|Instagram|Messenger|WhatsApp|Line\//.test(ua);
+    const otherBrowser = /CriOS|FxiOS|EdgiOS/.test(ua);
+    $("installText").innerHTML = inApp
+      ? "Żeby zainstalować: otwórz ten link w <b>Safari</b> (menu ⋯ → „Otwórz w przeglądarce”)."
+      : `<b>Zainstaluj jako aplikację:</b> stuknij ${share} <b>Udostępnij</b>${otherBrowser ? "" : " na dole ekranu"}, przewiń i wybierz <b>„Do ekranu początkowego”</b>, potem <b>Dodaj</b>.`;
+    $("install").classList.add("show");
+    $("installClose").addEventListener("click", () => { $("install").classList.remove("show"); store("ocena.installHidden", "1"); });
+  })();
 
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
     navigator.serviceWorker.register("sw.js").catch(() => {});
